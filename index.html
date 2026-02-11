@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Workflow</title>
+    <style>
+        :root {
+            --primary: #2563eb; 
+            --accent: #facc15;  
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text-main: #0f172a;
+            --text-light: #64748b;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --radius-xl: 24px;
+            --shadow-premium: 0 10px 30px rgba(37, 99, 235, 0.1);
+        }
+
+        body { 
+            font-family: 'SF Pro Display', -apple-system, system-ui, sans-serif; 
+            background: var(--bg); margin: 0; color: var(--text-main);
+            letter-spacing: -0.3px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .header { 
+            padding: 40px 25px 15px; background: var(--bg);
+            text-align: left; position: sticky; top: 0; z-index: 100;
+        }
+        .date-display { 
+            font-size: 32px; font-weight: 900; color: var(--primary); 
+            margin: 0; text-transform: capitalize;
+        }
+        .week-badge { 
+            color: var(--text-light); font-size: 12px; font-weight: 800; 
+            text-transform: uppercase; margin-bottom: 5px; display: block;
+        }
+
+        .view { display: none; padding: 10px 20px 140px; animation: slideUp 0.4s ease-out; }
+        .view.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .nav-bar { 
+            position: fixed; bottom: 30px; left: 20px; right: 20px;
+            background: var(--text-main); 
+            display: flex; border-radius: 30px; padding: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3); z-index: 1000;
+        }
+        .nav-item { flex: 1; text-align: center; border: none; background: none; color: #94a3b8; font-size: 11px; transition: 0.3s; font-weight: 700; }
+        .nav-item.active { color: var(--accent); transform: scale(1.1); }
+        .nav-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+
+        .card { 
+            background: var(--card); border-radius: var(--radius-xl); 
+            padding: 25px; margin-bottom: 20px; 
+            box-shadow: var(--shadow-premium);
+            border: 1px solid rgba(37, 99, 235, 0.05);
+        }
+        .section-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+
+        .shift-container { background: #e2e8f0; padding: 5px; border-radius: 20px; display: flex; margin-bottom: 25px; }
+        .shift-btn { flex: 1; padding: 14px; border: none; border-radius: 16px; font-weight: 800; font-size: 13px; color: var(--text-light); background: transparent; transition: 0.3s; cursor: pointer; }
+        .shift-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+
+        /* Calendario */
+        .cal-container { background: white; border-radius: var(--radius-xl); padding: 15px; }
+        .cal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .calendar-grid-wrapper { display: grid; grid-template-columns: 30px repeat(7, 1fr); gap: 4px; }
+        .cal-cell { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 12px; position: relative; font-weight: 600; }
+        .cal-head { font-weight: 800; color: var(--primary); font-size: 10px; opacity: 0.6; }
+        .day-today span { background: var(--primary); color: white; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 10px; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4); }
+        .has-event { background: #fef9c3; border: 1px solid var(--accent); }
+        .has-event::after { content: '•'; color: var(--primary); font-size: 18px; position: absolute; bottom: -2px; }
+        .week-col { color: #cbd5e1; font-size: 9px; font-weight: bold; border-right: 1px solid #f1f5f9; }
+
+        /* Formulario */
+        input, select, textarea { 
+            background: #f8fafc; border: 2px solid #f1f5f9; border-radius: 16px; 
+            padding: 16px; font-size: 14px; width: 100%; box-sizing: border-box; margin-bottom: 12px; transition: 0.3s;
+            height: 56px;
+        }
+        textarea { height: auto; }
+        input:focus, select:focus { border-color: var(--primary); outline: none; background: #fff; }
+        
+        .days-box { 
+            display: flex; justify-content: space-around; background: #f8fafc; 
+            padding: 15px 10px; border-radius: 18px; border: 2px solid #f1f5f9; margin-bottom: 15px;
+        }
+        .day-pill { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--text-light); }
+        .day-pill input[type="checkbox"] { width: 22px; height: 22px; margin: 0; cursor: pointer; }
+
+        .btn-main { 
+            background: var(--primary); color: #fff; border: none; padding: 18px; 
+            border-radius: 18px; font-weight: 800; width: 100%; cursor: pointer;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2); transition: 0.3s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-main:active { transform: scale(0.96); }
+
+        /* Listas */
+        .list-item { 
+            display: flex; flex-direction: column; 
+            padding: 20px; background: white; border-radius: 20px; margin-bottom: 12px;
+            box-shadow: var(--shadow-premium); border-right: 6px solid var(--primary);
+        }
+        .item-main { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .item-actions { display: flex; gap: 10px; margin-top: 15px; border-top: 1px solid #f1f5f9; padding-top: 12px; }
+        .btn-action { flex: 1; padding: 8px; border: none; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+
+        .badge { padding: 6px 12px; border-radius: 12px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .badge-ap { background: #dcfce7; color: #166534; }
+        .badge-ci { background: #fee2e2; color: #991b1b; }
+
+        .rules-list { margin-top: 20px; border-top: 2px solid #f1f5f9; padding-top: 20px; }
+        .rule-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #f8fafc; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <span class="week-badge" id="header-week">--</span>
+    <div class="date-display" id="header-date">-- ---</div>
+</div>
+
+<div id="view-hoy" class="view active">
+    <div class="shift-container">
+        <button class="shift-btn active" id="btn-ap" onclick="setShift('ap')">☀️ Apertura</button>
+        <button class="shift-btn" id="btn-ci" onclick="setShift('ci')">🌙 Cierre</button>
+    </div>
+    <div id="task-list"></div>
+</div>
+
+<div id="view-stock" class="view">
+    <div class="card">
+        <div class="section-title">📦 Gestión de Vencimientos</div>
+        <input type="text" id="alert-name" placeholder="Nombre del producto">
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="alert-qty" placeholder="Cant." style="flex:1">
+            <input type="date" id="alert-date" style="flex:2">
+        </div>
+        <button class="btn-main" id="btn-save-expiry" onclick="addExpiry()" style="background:var(--success)">✅ REGISTRAR</button>
+        <button class="btn-main" id="btn-cancel-expiry" onclick="cancelExpiryEdit()" style="display:none; background:#e2e8f0; color:#000; margin-top: 10px;">CANCELAR</button>
+    </div>
+    <div id="stock-alerts-list"></div>
+</div>
+
+<div id="view-cal" class="view">
+    <div class="cal-container card">
+        <div class="cal-header-row">
+            <button onclick="changeMonth(-1)" style="background:none; border:none; font-size:22px; color:var(--primary);">◀</button>
+            <span id="cal-month-name" style="font-weight:900; font-size: 18px; color: var(--text-main);">Mes</span>
+            <button onclick="changeMonth(1)" style="background:none; border:none; font-size:22px; color:var(--primary);">▶</button>
+        </div>
+        <div class="calendar-grid-wrapper" id="calendar-full"></div>
+    </div>
+    <div id="agenda-form" class="card" style="display:none; background: #fffbeb; border: 2px dashed var(--accent); margin-top: 15px;">
+        <h4 id="agenda-date-label" style="margin:0 0 15px; color: var(--text-main);">📅 Agendar</h4>
+        <input type="text" id="agenda-text" placeholder="¿Qué sucederá este día?">
+        <button class="btn-main" onclick="saveEvent()" style="background: var(--text-main); color: var(--accent);">⭐ GUARDAR EVENTO</button>
+    </div>
+    <div id="month-events-list"></div>
+</div>
+
+<div id="view-notas" class="view">
+    <div class="card">
+        <div class="section-title">📝 Notas de Turno</div>
+        <textarea id="note-input" rows="5" placeholder="Escribe algo importante aquí..."></textarea>
+        <button class="btn-main" id="btn-save-note" onclick="addNote()">💾 GUARDAR NOTA</button>
+        <button class="btn-main" id="btn-cancel-edit" onclick="cancelEdit()" style="display:none; background:#e2e8f0; color:#000; margin-top: 10px;">CANCELAR</button>
+    </div>
+    <div id="notes-list"></div>
+</div>
+
+<div id="view-ajustes" class="view">
+    <div class="card">
+        <div class="section-title">🛠️ Panel de Control</div>
+        <label style="font-size: 11px; font-weight: 800; color: var(--primary); margin-left: 5px;">NOMBRE DE ACTIVIDAD</label>
+        <input type="text" id="task-name-reg" placeholder="Ej: Revisión de cámaras">
+        
+        <label style="font-size: 11px; font-weight: 800; color: var(--primary); margin-left: 5px;">REPETIR LOS DÍAS</label>
+        <div class="days-box" id="days-reg">
+            <div class="day-pill"><span>L</span><input type="checkbox" value="1"></div>
+            <div class="day-pill"><span>M</span><input type="checkbox" value="2"></div>
+            <div class="day-pill"><span>X</span><input type="checkbox" value="3"></div>
+            <div class="day-pill"><span>J</span><input type="checkbox" value="4"></div>
+            <div class="day-pill"><span>V</span><input type="checkbox" value="5"></div>
+            <div class="day-pill"><span>S</span><input type="checkbox" value="6"></div>
+            <div class="day-pill"><span>D</span><input type="checkbox" value="0"></div>
+        </div>
+
+        <label style="font-size: 11px; font-weight: 800; color: var(--primary); margin-left: 5px;">ASIGNAR TURNO</label>
+        <select id="task-shift-reg">
+            <option value="ap">Apertura ☀️</option>
+            <option value="ci">Cierre 🌙</option>
+        </select>
+        <button class="btn-main" onclick="saveRule()">🚀 DESPLEGAR TAREA</button>
+        
+        <div class="rules-list" id="rules-db"></div>
+    </div>
+    
+    <div style="display:flex; gap:12px;">
+        <button class="btn-main" onclick="exportData()" style="background:#fff; color:var(--primary); border:2px solid var(--primary); font-size:11px; flex:1; height: 50px;">📥 RESPALDO</button>
+        <button class="btn-main" onclick="document.getElementById('importFile').click()" style="background:#fff; color:var(--primary); border:2px solid var(--primary); font-size:11px; flex:1; height: 50px;">📤 IMPORTAR</button>
+    </div>
+    <input type="file" id="importFile" style="display:none" onchange="importData(event)">
+</div>
+
+<nav class="nav-bar">
+    <button class="nav-item active" onclick="showView('hoy', this)"><span class="nav-icon">🎯</span>Hoy</button>
+    <button class="nav-item" onclick="showView('stock', this)"><span class="nav-icon">📦</span>Stock</button>
+    <button class="nav-item" onclick="showView('cal', this)"><span class="nav-icon">🗓️</span>Agenda</button>
+    <button class="nav-item" onclick="showIconNav('notas', this)"><span class="nav-icon">✍️</span>Notas</button>
+    <button class="nav-item" onclick="showView('ajustes', this)"><span class="nav-icon">🛠️</span>Ajustes</button>
+</nav>
+
+<script>
+    let rules = JSON.parse(localStorage.getItem('sap_v21_rules')) || [];
+    let checks = JSON.parse(localStorage.getItem('sap_v21_checks')) || {};
+    let expiries = JSON.parse(localStorage.getItem('sap_v21_expiries')) || [];
+    let events = JSON.parse(localStorage.getItem('sap_v21_events')) || [];
+    let notes = JSON.parse(localStorage.getItem('sap_v21_notes')) || [];
+    
+    let currentShift = 'ap';
+    let editNoteId = null;
+    let editExpiryId = null;
+    let diaSel = null;
+    const hoyReal = new Date();
+    let fechaVisual = new Date(hoyReal.getFullYear(), hoyReal.getMonth(), 1);
+
+    function init() {
+        document.getElementById('header-date').innerText = hoyReal.getDate() + " " + hoyReal.toLocaleDateString('es-ES', {month:'long'});
+        document.getElementById('header-week').innerText = "Semana " + getISOWeek(hoyReal);
+        render();
+    }
+
+    function showView(viewId, btn) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        if(btn) btn.classList.add('active');
+        if(viewId === 'cal') buildCalendar();
+    }
+
+    function showIconNav(v, b) { showView(v, b); }
+
+    function setShift(s) {
+        currentShift = s;
+        document.getElementById('btn-ap').classList.toggle('active', s === 'ap');
+        document.getElementById('btn-ci').classList.toggle('active', s === 'ci');
+        render();
+    }
+
+    /* --- GESTIÓN DE VENCIMIENTOS (NUEVO) --- */
+    function addExpiry() {
+        const n = document.getElementById('alert-name').value, q = document.getElementById('alert-qty').value, d = document.getElementById('alert-date').value;
+        if(!n || !q || !d) return;
+
+        if(editExpiryId) {
+            expiries = expiries.map(e => e.id === editExpiryId ? {...e, name:n, qty:q, date:d} : e);
+            editExpiryId = null;
+            document.getElementById('btn-save-expiry').innerText = "✅ REGISTRAR EN STOCK";
+            document.getElementById('btn-cancel-expiry').style.display = "none";
+        } else {
+            expiries.push({id:Date.now(), name:n, qty:q, date:d});
+        }
+        
+        document.getElementById('alert-name').value=""; document.getElementById('alert-qty').value=""; document.getElementById('alert-date').value="";
+        saveData();
+    }
+
+    function editExpiry(id) {
+        const e = expiries.find(x => x.id === id);
+        document.getElementById('alert-name').value = e.name;
+        document.getElementById('alert-qty').value = e.qty;
+        document.getElementById('alert-date').value = e.date;
+        editExpiryId = id;
+        document.getElementById('btn-save-expiry').innerText = "🔄 ACTUALIZAR REGISTRO";
+        document.getElementById('btn-cancel-expiry').style.display = "block";
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function cancelExpiryEdit() {
+        editExpiryId = null;
+        document.getElementById('alert-name').value=""; document.getElementById('alert-qty').value=""; document.getElementById('alert-date').value="";
+        document.getElementById('btn-save-expiry').innerText = "✅ REGISTRAR EN STOCK";
+        document.getElementById('btn-cancel-expiry').style.display = "none";
+    }
+
+    function deleteExpiry(id) {
+        if(confirm("¿Eliminar este registro de vencimiento?")) {
+            expiries = expiries.filter(e => e.id !== id);
+            saveData();
+        }
+    }
+
+    /* --- CALENDARIO --- */
+    function buildCalendar() {
+        const wrapper = document.getElementById('calendar-full'); wrapper.innerHTML = "";
+        const m = fechaVisual.getMonth(), a = fechaVisual.getFullYear();
+        document.getElementById('cal-month-name').innerText = fechaVisual.toLocaleDateString('es-ES', {month:'long', year:'numeric'});
+        ['','L','M','X','J','V','S','D'].forEach(h => wrapper.innerHTML += `<div class="cal-cell cal-head">${h}</div>`);
+        let pD = new Date(a, m, 1), uD = new Date(a, m + 1, 0);
+        let offset = pD.getDay() === 0 ? 6 : pD.getDay() - 1;
+        let d = 1;
+        while(d <= uD.getDate()) {
+            wrapper.innerHTML += `<div class="cal-cell week-col">${getISOWeek(new Date(a,m,d))}</div>`;
+            for(let i=0; i<7; i++) {
+                if((d===1 && i<offset) || d > uD.getDate()) wrapper.innerHTML += `<div class="cal-cell"></div>`;
+                else {
+                    const id = `${a}-${m+1}-${d}`;
+                    const hasE = events.some(e => e.date === id);
+                    const isH = d === hoyReal.getDate() && m === hoyReal.getMonth() && a === hoyReal.getFullYear();
+                    wrapper.innerHTML += `<div class="cal-cell ${isH?'day-today':''} ${hasE?'has-event':''}" onclick="openAg(${d})"><span>${d}</span></div>`;
+                    d++;
+                }
+                if(d > uD.getDate() && i<6) { for(let j=i+1; j<7; j++) wrapper.innerHTML += `<div class="cal-cell"></div>`; break; }
+            }
+        }
+        renderMonthEvents();
+    }
+
+    function openAg(d) {
+        diaSel = `${fechaVisual.getFullYear()}-${fechaVisual.getMonth()+1}-${d}`;
+        document.getElementById('agenda-date-label').innerText = `📅 Agenda: Día ${d}`;
+        document.getElementById('agenda-form').style.display = 'block';
+    }
+
+    function saveEvent() {
+        const t = document.getElementById('agenda-text').value.trim();
+        if(t) { events.push({id:Date.now(), date:diaSel, text:t}); localStorage.setItem('sap_v21_events', JSON.stringify(events)); document.getElementById('agenda-text').value=""; document.getElementById('agenda-form').style.display='none'; buildCalendar(); }
+    }
+
+    function renderMonthEvents() {
+        const list = document.getElementById('month-events-list'); list.innerHTML = "";
+        const prefix = `${fechaVisual.getFullYear()}-${fechaVisual.getMonth()+1}-`;
+        events.filter(e => e.date.startsWith(prefix)).forEach(e => {
+            list.innerHTML += `<div class="list-item" style="border-right-color:var(--accent)">
+                <div class="item-main"><div><small style="color:var(--primary); font-weight:900">Día ${e.date.split('-')[2]}</small><br><b>${e.text}</b></div>
+                <button onclick="delEv(${e.id})" style="border:none;background:none;font-size:20px;">🗑️</button></div>
+            </div>`;
+        });
+    }
+
+    function delEv(id) { events = events.filter(e => e.id !== id); localStorage.setItem('sap_v21_events', JSON.stringify(events)); buildCalendar(); }
+
+    /* --- NOTAS --- */
+    function addNote() {
+        const t = document.getElementById('note-input').value.trim();
+        if(!t) return;
+        if(editNoteId) { notes = notes.map(n => n.id === editNoteId ? {...n, text: t} : n); editNoteId = null; document.getElementById('btn-save-note').innerText = "💾 GUARDAR NOTA"; document.getElementById('btn-cancel-edit').style.display = "none"; }
+        else { notes.push({id: Date.now(), text: t}); }
+        document.getElementById('note-input').value = ""; saveData();
+    }
+
+    function editNote(id) {
+        const n = notes.find(x => x.id === id);
+        document.getElementById('note-input').value = n.text;
+        editNoteId = id;
+        document.getElementById('btn-save-note').innerText = "🔄 ACTUALIZAR";
+        document.getElementById('btn-cancel-edit').style.display = "block";
+    }
+
+    function noteToTask(id) {
+        const n = notes.find(x => x.id === id);
+        rules.push({id: Date.now(), name: `(Nota) ${n.text}`, days: [0,1,2,3,4,5,6], shift: currentShift});
+        notes = notes.filter(x => x.id !== id);
+        saveData();
+        showView('hoy', document.querySelectorAll('.nav-item')[0]);
+    }
+
+    function cancelEdit() {
+        editNoteId = null;
+        document.getElementById('note-input').value = "";
+        document.getElementById('btn-save-note').innerText = "💾 GUARDAR NOTA";
+        document.getElementById('btn-cancel-edit').style.display = "none";
+    }
+
+    /* --- GESTIÓN GENERAL --- */
+    function saveRule() {
+        const n = document.getElementById('task-name-reg').value;
+        const d = Array.from(document.querySelectorAll('#days-reg input:checked')).map(c=>parseInt(c.value));
+        const s = document.getElementById('task-shift-reg').value;
+        if(n && d.length) { rules.push({id:Date.now(), name:n, days:d, shift:s}); saveData(); document.getElementById('task-name-reg').value=""; document.querySelectorAll('#days-reg input').forEach(i => i.checked = false); }
+    }
+
+    function saveData() {
+        localStorage.setItem('sap_v21_rules', JSON.stringify(rules));
+        localStorage.setItem('sap_v21_checks', JSON.stringify(checks));
+        localStorage.setItem('sap_v21_expiries', JSON.stringify(expiries));
+        localStorage.setItem('sap_v21_notes', JSON.stringify(notes));
+        render();
+    }
+
+    function render() {
+        const tl = document.getElementById('task-list'); tl.innerHTML = "";
+        rules.filter(r => r.days.includes(hoyReal.getDay()) && r.shift === currentShift).forEach(t => {
+            const done = checks[`${hoyReal.toDateString()}_${t.id}`];
+            tl.innerHTML += `<div class="list-item" style="opacity:${done?0.6:1}">
+                <label style="display:flex; align-items:center; gap:15px; width:100%;">
+                    <input type="checkbox" ${done?'checked':''} onchange="checks['${hoyReal.toDateString()}_${t.id}']=!checks['${hoyReal.toDateString()}_${t.id}'];saveData();" style="width:20px; height:20px;">
+                    <span style="${done?'text-decoration:line-through':';font-weight:700'}">${t.name}</span>
+                </label>
+            </div>`;
+        });
+
+        const al = document.getElementById('stock-alerts-list'); al.innerHTML = "";
+        expiries.forEach(a => al.innerHTML += `
+            <div class="list-item" style="border-right-color:var(--success)">
+                <div class="item-main">
+                    <div><b>${a.name}</b><br><small>Vence: ${a.date}</small></div>
+                    <span class="badge" style="background:var(--success); color:#fff">${a.qty}</span>
+                </div>
+                <div class="item-actions">
+                    <button class="btn-action" onclick="editExpiry(${a.id})" style="background:#f1f5f9;">✏️ EDITAR</button>
+                    <button class="btn-action" onclick="deleteExpiry(${a.id})" style="background:#fee2e2; color:var(--danger);">🗑️ ELIMINAR</button>
+                </div>
+            </div>`);
+
+        const nl = document.getElementById('notes-list'); nl.innerHTML = "";
+        notes.forEach(n => nl.innerHTML += `
+            <div class="card" style="border-right:6px solid var(--accent)">
+                <p style="margin:0; font-size:14px; font-weight:600;">${n.text}</p>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button onclick="noteToTask(${n.id})" style="flex:1; padding:10px; background:var(--primary); border:none; border-radius:12px; color:white; font-size:11px; font-weight:bold;">🚀 TAREA</button>
+                    <button onclick="editNote(${n.id})" style="padding:10px; background:#f1f5f9; border:none; border-radius:12px; font-size:11px;">✏️</button>
+                    <button onclick="notes=notes.filter(x=>x.id!==${n.id});saveData();" style="padding:10px; background:#fee2e2; border:none; border-radius:12px; color:var(--danger); font-size:11px;">🗑️</button>
+                </div>
+            </div>`);
+
+        const rl = document.getElementById('rules-db'); rl.innerHTML = "";
+        rules.forEach(r => rl.innerHTML += `<div class="rule-row">
+            <span><span class="badge badge-${r.shift}">${r.shift}</span> ${r.name}</span>
+            <button onclick="rules=rules.filter(x=>x.id!==${r.id});saveData();" style="border:none;background:none;color:var(--danger); font-size:18px;">🗑️</button>
+        </div>`);
+    }
+
+    function exportData() {
+        const data = { rules, checks, expiries, events, notes };
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `SAP_Elite_Backup.json`; a.click();
+    }
+    
+    function importData(e) {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = JSON.parse(e.target.result);
+            rules = data.rules; checks = data.checks; expiries = data.expiries; events = data.events; notes = data.notes;
+            saveData(); location.reload();
+        };
+        reader.readAsText(file);
+    }
+
+    function changeMonth(o) { fechaVisual.setMonth(fechaVisual.getMonth() + o); buildCalendar(); }
+    function getISOWeek(d) {
+        let date = new Date(d.getTime()); date.setHours(0,0,0,0);
+        date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+        let week1 = new Date(date.getFullYear(), 0, 4);
+        return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+    }
+    init();
+</script>
+</body>
+</html>
